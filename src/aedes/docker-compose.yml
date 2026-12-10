@@ -1,0 +1,152 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official Aedes image
+    # (moscajs/aedes on Docker
+    # Hub, the moscajs project's
+    # own aedes-cli image),
+    # version-pinned to the 1.0.2
+    # tag for amd64 and arm64
+    # (verified from the Docker
+    # Hub API; 1.0.2 is the latest
+    # stable tag and the latest
+    # tag points at the same
+    # digest), not latest. The
+    # image is bundled unmodified.
+    # Aedes and aedes-cli are
+    # MIT licensed and the Aedes
+    # name belongs to its owner
+    # (see the .lang, disclosed in
+    # all 26 languages). It is a
+    # lightweight Node.js MQTT
+    # broker in one container on
+    # this one port; there is no
+    # web interface. No external
+    # database is used: upstream
+    # persistence options are
+    # Redis/MongoDB only, so this
+    # package uses the in-memory
+    # persistence and retained
+    # messages and durable
+    # sessions are lost on
+    # restart (disclosed in all
+    # 26 languages). The TOS data
+    # folder holds only the
+    # generated credentials.
+    image: moscajs/aedes:1.0.2
+    container_name: __APP_ID__
+    restart: unless-stopped
+    user: "0:0"
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/data
+    ports:
+      - "18317:1883"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+    # MQTT port only (1883 inside
+    # the container; MQTT clients
+    # connect to <NAS>:18317).
+    # The image also exposes
+    # 3000/4000/8883 for
+    # websocket/TLS modes, but
+    # this package starts plain
+    # TCP MQTT only and publishes
+    # no other port. The MQTT
+    # connection is unencrypted:
+    # use it only on a trusted
+    # LAN and never expose it to
+    # the internet (see the
+    # .lang, disclosed in all 26
+    # languages).
+    # Authentication: upstream
+    # allows anonymous clients
+    # when no credentials file is
+    # given, so this package
+    # never runs that way. On
+    # first start the entrypoint
+    # below generates a random
+    # password (48 hex chars from
+    # /dev/urandom), stores it in
+    # mqtt-password.txt in the
+    # app data folder (mode 600)
+    # and creates credentials.json
+    # (salted hash, mode 600) for
+    # the single user "mqtt" with
+    # the image's own adduser
+    # command, then starts the
+    # broker with that credentials
+    # file: anonymous and
+    # wrong-password clients are
+    # rejected (verified live).
+    # No fixed or default
+    # credential is packaged.
+    # Read the password from
+    # mqtt-password.txt in the
+    # app data folder. Deleting
+    # the data folder deletes the
+    # credentials; a new random
+    # password is generated on
+    # the next start.
+    # Privacy: anyone who can
+    # read the app data folder
+    # can read the MQTT password
+    # and credentials; protect
+    # and back up the folder
+    # (disclosed in all 26
+    # languages).
+    # Third-party API disclosure:
+    # this package sends no data
+    # to third-party APIs and no
+    # analytics or telemetry is
+    # sent (disclosed in all 26
+    # languages).
+    # user: "0:0" is DELIBERATE.
+    # The image declares no User
+    # (root is its own default)
+    # and the entrypoint must
+    # create the credentials in
+    # the TOS data folder, which
+    # may be root-owned; running
+    # as the image's node user
+    # could not write there. This
+    # root exemption is disclosed
+    # in the .lang in all 26
+    # languages and in the
+    # submission Remarks.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /data
+        if [ ! -s /data/mqtt-password.txt ]; then
+          head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > /data/mqtt-password.txt
+          chmod 600 /data/mqtt-password.txt
+        fi
+        if [ ! -s /data/credentials.json ]; then
+          /usr/src/app/bin/aedes --credentials /data/credentials.json adduser mqtt "$(cat /data/mqtt-password.txt)"
+          chmod 600 /data/credentials.json
+        fi
+        exec /usr/src/app/bin/aedes --host 0.0.0.0 --port 1883 --credentials /data/credentials.json
+    healthcheck:
+      # MQTT CONNECT probe with the
+      # generated credentials,
+      # using the image's own node:
+      # it exits 0 only when the
+      # broker answers CONNACK
+      # accepted, and non-zero on
+      # connection failure or
+      # rejection (both verified
+      # live, including a wrong
+      # port).
+      test: ["CMD", "node", "-e", "const fs=require('fs'),net=require('net');const pw=fs.readFileSync('/data/mqtt-password.txt','utf8').trim();function s(x){const b=Buffer.from(x);return Buffer.concat([Buffer.from([b.length>>8,b.length&255]),b])}const body=Buffer.concat([s('MQTT'),Buffer.from([4,0xc2,0,10]),s('tos-healthcheck'),s('mqtt'),s(pw)]);const pkt=Buffer.concat([Buffer.from([0x10,body.length]),body]);const c=net.connect(1883,'127.0.0.1');c.setTimeout(5000);c.on('connect',()=>c.write(pkt));c.on('data',d=>{process.exit(d.length>=4&&d[0]===0x20&&d[3]===0?0:1)});c.on('error',()=>process.exit(1));c.on('timeout',()=>process.exit(1));"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+x-app-meta:
+  web:
+    port: 18317
+    protocol: http
