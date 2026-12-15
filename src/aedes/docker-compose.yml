@@ -37,7 +37,11 @@ services:
     image: moscajs/aedes:1.0.2
     container_name: __APP_ID__
     restart: unless-stopped
-    user: "0:0"
+    user: "1000:1000"
+    # Non-root (V1 rectification, 2026-12-14): the entrypoint
+    # only writes to the TOS data folder (/data), which the TOS
+    # installer chowns to UID 1000, and the broker listens on
+    # 1883 (>= 1024), so no root step is needed.
     volumes:
       - /Volume1/DockerAppData/__APP_ID__/data:/data
     ports:
@@ -101,19 +105,13 @@ services:
     # analytics or telemetry is
     # sent (disclosed in all 26
     # languages).
-    # user: "0:0" is DELIBERATE.
-    # The image declares no User
-    # (root is its own default)
-    # and the entrypoint must
-    # create the credentials in
-    # the TOS data folder, which
-    # may be root-owned; running
-    # as the image's node user
-    # could not write there. This
-    # root exemption is disclosed
-    # in the .lang in all 26
-    # languages and in the
-    # submission Remarks.
+    # user: "1000:1000" — non-root (V1 rectification, 2026-12-14).
+    # The image declares no User (root is its own default),
+    # but the entrypoint only creates credentials in the TOS
+    # data folder (/data), which the TOS installer chowns to
+    # UID 1000, so a non-root user can write there. This
+    # non-root run is disclosed in the .lang in all 26
+    # languages and in the submission Remarks.
     entrypoint:
       - /bin/sh
       - -c
