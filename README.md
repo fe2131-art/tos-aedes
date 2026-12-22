@@ -1,6 +1,6 @@
 # aedes for TOS 7 (TerraMaster App Center package)
 
-A TOS 7 Docker application package for aedes 1.0.2-1,
+A TOS 7 Docker application package for aedes 1.0.2-2,
 packaged unmodified from the official upstream Docker image.
 Official site: https://github.com/moscajs/aedes
 Help / documentation: https://github.com/moscajs/aedes-cli
