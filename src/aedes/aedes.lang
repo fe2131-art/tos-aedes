@@ -114,7 +114,7 @@ descript = "Aedes rulează un broker MQTT Node.js ușor într-un singur containe
 [th-th]
 name = "Aedes"
 auth = "__PUBLISHER__"
-descript = ""
+descript = "Aedes runs a lightweight Node.js MQTT broker in a single container on your TerraMaster NAS: MQTT clients connect to mqtt://<NAS>:18317 (no web interface), packaged unmodified from the official moscajs/aedes Docker Hub image (version 1.0.2; Aedes is MIT licensed and the Aedes name belongs to its owner). Anonymous access is rejected: on first start a random password for the user mqtt is generated and saved as mqtt-password.txt in the app data folder -- read it there. The MQTT connection is unencrypted, so use it only on a trusted LAN and never expose it to the internet. Persistence is in-memory only (no external database), so retained messages and durable sessions are lost on restart; the data folder holds only the generated credentials. Privacy: anyone who can read the app data folder can read the MQTT password and credentials; protect and back up the folder, deleting it deletes the credentials and a new password is generated on the next start. Third-party API disclosure: this package sends no data to third-party APIs and no analytics or telemetry is sent. First download about 62 MB."
 
 [vi-vn]
 name = "Aedes"
