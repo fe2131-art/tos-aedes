@@ -3,7 +3,7 @@
 import gzip, hashlib, io, json, re, tarfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent
-KEY = 'aedes'; APP_ID = 'aedes-fe2131art'; VERSION = '1.0.2-1'
+KEY = 'aedes'; APP_ID = 'aedes-fe2131art'; VERSION = '1.0.2-2'
 HOST_PORT = 18317; PUBLISHER = 'fe2131-art'
 HELP_URL = 'https://github.com/moscajs/aedes-cli'; OFFICIAL_URL = 'https://github.com/moscajs/aedes'
 CATEGORY = 'Utilities'
